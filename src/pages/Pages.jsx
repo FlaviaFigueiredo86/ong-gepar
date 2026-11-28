@@ -269,7 +269,323 @@ export function Detalhes() {
     </section>
   );
 }
-export function Adocao(){const [params]=useSearchParams();const [msg,setMsg]=useState('');const [busy,setBusy]=useState(false);async function submit(e){e.preventDefault();setBusy(true);setMsg('');try{const data=Object.fromEntries(new FormData(e.currentTarget));data.animalId=params.get('animal');const result=await enviarAdocao(data);setMsg(result?.demo?'Demonstração concluída. Nenhum dado foi enviado ou armazenado.':'Solicitação enviada.');}catch(e){setMsg(e.message)}finally{setBusy(false)}}return <section className="wrap section narrow"><h1>Interesse em adoção</h1><p>Preencha o formulário para iniciar o processo de adoção.</p>{demonstracao&&<p className="notice">Formulário de demonstração. Não informe dados pessoais reais.</p>}<form onSubmit={submit}><label>Nome completo<input name="nome" required/></label><label>E-mail<input name="email" type="email" required/></label><label>Telefone<input name="telefone" type="tel" required/></label><label>Cidade<input name="cidade" required/></label><label>Conte sobre seu lar e sua rotina<textarea name="mensagem" required rows="4"/></label><label className="check"><input type="checkbox" required/> Li o guia de adoção e compreendo as responsabilidades.</label><a href={pdf} target="_blank" rel="noreferrer">Guia de Adoção em PDF</a><button className="btn" disabled={busy}>{busy?'Enviando...':'Enviar interesse'}</button><p role="status">{msg}</p></form></section>}
+
+export function Adocao() {
+  const [params] = useSearchParams();
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [classificacao, setClassificacao] = useState(null);
+
+  function classificarPerfil(data) {
+    if (
+      data.moradia === 'rua' ||
+      data.rotina === 'quintal'
+    ) {
+      return {
+        tipo: 'atencao',
+        titulo: 'Atenção especial',
+        descricao:
+          'Algumas respostas precisam ser conversadas com a equipe da ONG antes da adoção.'
+      };
+    }
+
+    if (
+      data.moradia === 'telar' ||
+      data.familia === 'confirmar' ||
+      data.familia === 'nao_sabe' ||
+      data.rotina === 'externa'
+    ) {
+      return {
+        tipo: 'orientacao',
+        titulo: 'Precisa de orientação',
+        descricao:
+          'Existem alguns pontos que podem ser ajustados ou esclarecidos com os protetores.'
+      };
+    }
+
+    return {
+      tipo: 'alinhado',
+      titulo: 'Perfil alinhado',
+      descricao:
+        'As respostas indicam condições favoráveis. A ficha seguirá para avaliação dos protetores.'
+    };
+  }
+
+  async function submit(e) {
+    e.preventDefault();
+
+    const form = e.currentTarget;
+    const data = Object.fromEntries(new FormData(form));
+
+    data.animalId = params.get('animal');
+
+    if (
+      data.animalPreferido === 'especifico' &&
+      !data.animalId
+    ) {
+      setMsg(
+        'Para escolher um animal específico, acesse primeiro a página dele no site e clique em Quero adotar.'
+      );
+      return;
+    }
+
+    const resultado = classificarPerfil(data);
+
+    setClassificacao(resultado);
+    setBusy(true);
+    setMsg('');
+
+    try {
+      const result = await enviarAdocao({
+        nome: data.nome,
+        telefone: data.telefone,
+        maiorIdade: data.maiorIdade === 'on',
+        animalPreferido: data.animalPreferido,
+        animalId: data.animalId,
+        moradia: data.moradia,
+        familia: data.familia,
+        rotina: data.rotina,
+        classificacao: resultado.tipo
+      });
+
+      setMsg(
+        result?.demo
+          ? 'Demonstração concluída. Nenhum dado foi enviado ou armazenado.'
+          : 'Solicitação enviada! Nossa equipe avaliará sua ficha com carinho.'
+      );
+
+      if (!result?.demo) {
+        form.reset();
+        setClassificacao(null);
+      }
+    } catch (error) {
+      setMsg(error.message || 'Não foi possível enviar sua solicitação.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="wrap section narrow">
+      <h1>Vamos encontrar seu novo melhor amigo?</h1>
+
+      <p>
+        Responda às cinco etapas. Queremos conhecer você
+        e entender qual animal combina com sua família.
+      </p>
+
+      {demonstracao && (
+        <p className="notice">
+          Formulário de demonstração. Não informe dados pessoais reais.
+        </p>
+      )}
+
+      <form onSubmit={submit} className="form-adocao">
+
+        <h2>1. Seus dados</h2>
+
+        <label>
+          Como podemos te chamar?
+          <input
+            name="nome"
+            type="text"
+            required
+            placeholder="Seu nome"
+          />
+        </label>
+
+        <label>
+          Seu WhatsApp com DDD:
+          <input
+            name="telefone"
+            type="tel"
+            required
+            placeholder="(51) 99999-9999"
+          />
+        </label>
+
+        <label className="check">
+          <input
+            type="checkbox"
+            name="maiorIdade"
+            required
+          />
+          Tenho 18 anos ou mais
+        </label>
+
+        <hr />
+
+        <h2>2. Qual amigo você procura hoje?</h2>
+
+        <label className="check">
+          <input
+            type="radio"
+            name="animalPreferido"
+            value="cachorro"
+            required
+          />
+          Um cachorrinho
+        </label>
+
+        <label className="check">
+          <input
+            type="radio"
+            name="animalPreferido"
+            value="gato"
+          />
+          Um gatinho
+        </label>
+
+        <label className="check">
+          <input
+            type="radio"
+            name="animalPreferido"
+            value="especifico"
+          />
+          Já me apaixonei por um específico do site
+        </label>
+
+        <hr />
+
+        <h2>3. Como é o cantinho onde ele vai morar com você?</h2>
+
+        <label className="check">
+          <input
+            type="radio"
+            name="moradia"
+            value="patio"
+            required
+          />
+          Casa com pátio fechado e portão seguro (sem rotas de fuga)
+        </label>
+
+        <label className="check">
+          <input
+            type="radio"
+            name="moradia"
+            value="telado"
+          />
+          Apartamento ou casa com janelas/sacadas teladas
+        </label>
+
+        <label className="check">
+          <input
+            type="radio"
+            name="moradia"
+            value="telar"
+          />
+          Ainda vou telar as janelas ou ajustar o portão antes de buscar
+        </label>
+
+        <label className="check">
+          <input
+            type="radio"
+            name="moradia"
+            value="rua"
+          />
+          Ele poderá dar voltinhas na rua livremente
+        </label>
+
+        <hr />
+
+        <h2>4. Sobre a casa e a família, está tudo alinhado por aí?</h2>
+
+        <label className="check">
+          <input
+            type="radio"
+            name="familia"
+            value="todos_concordam"
+            required
+          />
+          Sim! Imóvel próprio (ou alugado com autorização) e todos da casa querem muito
+        </label>
+
+        <label className="check">
+          <input
+            type="radio"
+            name="familia"
+            value="confirmar"
+          />
+          Quase tudo certo, só falta confirmar com o proprietário ou alguém da família
+        </label>
+
+        <label className="check">
+          <input
+            type="radio"
+            name="familia"
+            value="nao_sabe"
+          />
+          Ainda não sei se permitem animais aqui
+        </label>
+
+        <hr />
+
+        <h2>5. Como vai funcionar a rotina e os cuidados dele?</h2>
+
+        <label className="check">
+          <input
+            type="radio"
+            name="rotina"
+            value="dentro"
+            required
+          />
+          Vai ficar dentro de casa com a família, com ração, vacinas e veterinário em dia
+        </label>
+
+        <label className="check">
+          <input
+            type="radio"
+            name="rotina"
+            value="externa"
+          />
+          Vai ficar em área externa coberta, com todo cuidado e visitas ao veterinário
+        </label>
+
+        <label className="check">
+          <input
+            type="radio"
+            name="rotina"
+            value="quintal"
+          />
+          Vai ficar solto no quintal ou preso para cuidar da casa
+        </label>
+
+        <hr />
+
+        <label className="check">
+          <input
+            type="checkbox"
+            name="responsabilidade"
+            required
+          />
+          Li o Guia de Adoção e compreendo as responsabilidades.
+        </label>
+
+        <a href={pdf} target="_blank" rel="noreferrer">
+          Guia de Adoção em PDF
+        </a>
+
+        <button className="btn" disabled={busy}>
+          {busy ? 'Enviando...' : 'Enviar formulário de adoção'}
+        </button>
+
+        {classificacao && (
+          <div className={`resultado-adocao ${classificacao.tipo}`}>
+            <h3>{classificacao.titulo}</h3>
+            <p>{classificacao.descricao}</p>
+            <p>
+              Esta classificação é orientativa.
+              A decisão será sempre dos protetores da ONG.
+            </p>
+          </div>
+        )}
+
+        <p role="status">{msg}</p>
+
+      </form>
+    </section>
+  );
+}
 export function Sobre() {
   const [lerMais, setLerMais] = useState(false);
 

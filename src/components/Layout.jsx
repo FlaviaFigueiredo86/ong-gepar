@@ -55,6 +55,7 @@ export function Header() {
           <NavLink to="/historias">Histórias</NavLink>
           <NavLink to="/ajudar">Como ajudar</NavLink>
           <NavLink to="/contato">Contato</NavLink>
+        <NavLink to="/protetores">Área dos Protetores</NavLink>
         </nav>
       </div>
     </header>

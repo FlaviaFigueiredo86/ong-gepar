@@ -675,3 +675,69 @@ body {
   display: block;
   margin: 15px auto;
 }
+.form-adocao {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form-adocao h2 {
+  margin-top: 18px;
+  color: #315c43;
+  font-size: 1.2rem;
+}
+
+.form-adocao label:not(.check) {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.form-adocao input:not([type="radio"]):not([type="checkbox"]) {
+  padding: 12px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font: inherit;
+}
+
+.form-adocao .check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  line-height: 1.5;
+  font-weight: 400;
+}
+
+.form-adocao .check input {
+  margin-top: 5px;
+  accent-color: #315c43;
+}
+
+.form-adocao hr {
+  width: 100%;
+  border: 0;
+  border-top: 1px solid #ddd;
+  margin: 12px 0;
+}
+
+.resultado-adocao {
+  padding: 18px;
+  border-radius: 10px;
+  border-left: 5px solid;
+}
+
+.resultado-adocao.alinhado {
+  background: #e9f5ec;
+  border-color: #31834b;
+}
+
+.resultado-adocao.orientacao {
+  background: #fff5df;
+  border-color: #d99a22;
+}
+
+.resultado-adocao.atencao {
+  background: #fcebea;
+  border-color: #c94b45;
+}

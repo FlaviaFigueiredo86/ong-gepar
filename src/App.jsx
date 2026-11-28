@@ -18,7 +18,7 @@ import {
   Guia,
   Ajudar
 } from './pages/Pages.jsx';
-
+import { PainelProtetores } from './pages/PainelProtetores.jsx';
 export default function App() {
   return (
     <>
@@ -37,7 +37,10 @@ export default function App() {
           <Route path="/animais/:id" element={<Detalhes />} />
 
           <Route path="/adocao" element={<Adocao />} />
-
+<Route
+  path="/protetores"
+  element={<PainelProtetores />}
+/>
           <Route path="/sobre" element={<Sobre />} />
 
           <Route path="/guia" element={<Guia />} />
