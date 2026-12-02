@@ -215,42 +215,7 @@ export function Detalhes() {
                 </p>
               )}
 
-              {temInformacao(telefone) && (
-                <p>
-                  <strong>Telefone:</strong>{' '}
-                  <a href={'tel:+' + telefone}>
-                    {telefoneFormatado}
-                  </a>
-                </p>
-              )}
-
-              {temInformacao(telefone) ? (
-                <a
-                  className="btn whatsapp"
-                  href={
-                    'https://wa.me/' +
-                    telefone +
-                    '?text=' +
-                    mensagem
-                  }
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Conversar pelo WhatsApp
-                </a>
-              ) : (
-                <a
-                  className="btn whatsapp"
-                  href={
-                    'https://wa.me/5551986254367?text=' +
-                    mensagem
-                  }
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Consultar a ONG GEPAR
-                </a>
-              )}
+              
 
             </div>
 
@@ -811,9 +776,21 @@ export function Ajudar() {
         </p>
 
         <div className="pix-chave">
-          Chave PIX oficial disponível em breve.
-        </div>
+  <p><strong>Chave PIX (telefone):</strong></p>
 
+  <p className="pix-numero">+55 51 98625-4367</p>
+
+  <button
+    type="button"
+    onClick={() => {
+      navigator.clipboard.writeText('+5551986254367')
+        .then(() => alert('Chave PIX copiada com sucesso!'))
+        .catch(() => alert('Não foi possível copiar a chave PIX.'));
+    }}
+  >
+    Copiar chave PIX
+  </button>
+</div>
         <p>
           <strong>
             Não importa o valor, toda contribuição
