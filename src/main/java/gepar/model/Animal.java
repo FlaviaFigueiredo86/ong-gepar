@@ -1,10 +1,6 @@
 package gepar.model;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.Table;
-import jakarta.persistence.Id;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
+import jakarta.persistence.*;
 
 @Entity
 @Table(name = "animais")
@@ -15,14 +11,20 @@ public class Animal {
     private Long id;
 
     private String nome;
-    private Integer idade;
-    private Boolean castracao;
+    private String especie;
+    private String idade;
+    private String castracao;
     private String sexo;
     private String pelagem;
     private String porte;
+
+    @Column(columnDefinition = "text")
     private String descricao;
+
+    @Column(columnDefinition = "text")
     private String foto;
-    private String situacao;
+
+    private String situacao = "Disponível";
 
     public Long getId() {
         return id;
@@ -40,19 +42,27 @@ public class Animal {
         this.nome = nome;
     }
 
-    public Integer getIdade() {
+    public String getEspecie() {
+        return especie;
+    }
+
+    public void setEspecie(String especie) {
+        this.especie = especie;
+    }
+
+    public String getIdade() {
         return idade;
     }
 
-    public void setIdade(Integer idade) {
+    public void setIdade(String idade) {
         this.idade = idade;
     }
 
-    public Boolean getCastracao() {
+    public String getCastracao() {
         return castracao;
     }
 
-    public void setCastracao(Boolean castracao) {
+    public void setCastracao(String castracao) {
         this.castracao = castracao;
     }
 

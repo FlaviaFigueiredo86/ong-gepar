@@ -15,11 +15,13 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.CrossOrigin;
 
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/animais")
+@CrossOrigin(origins = "http://localhost:5173")
 public class AnimalController {
 
     private final AnimalService animalService;
@@ -53,6 +55,7 @@ public class AnimalController {
                 .orElseThrow(() -> new AnimalNotFoundException());
 
         animal.setNome(animalAtualizado.getNome());
+        animal.setEspecie(animalAtualizado.getEspecie());
         animal.setIdade(animalAtualizado.getIdade());
         animal.setCastracao(animalAtualizado.getCastracao());
         animal.setSexo(animalAtualizado.getSexo());

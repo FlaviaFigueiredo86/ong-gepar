@@ -204,20 +204,6 @@ export function Detalhes() {
               </div>
             )}
 
-            <div className="perfil-contato">
-
-              <h3>Informações para adoção</h3>
-
-              {temInformacao(a.responsavel) && (
-                <p>
-                  <strong>Responsável:</strong>{' '}
-                  {a.responsavel}
-                </p>
-              )}
-
-              
-
-            </div>
 
             <Link
               className="btn"
@@ -310,7 +296,8 @@ export function Adocao() {
         moradia: data.moradia,
         familia: data.familia,
         rotina: data.rotina,
-        classificacao: resultado.tipo
+        classificacao: resultado.tipo,
+leuGuia: data.responsabilidade === 'on'
       });
 
       setMsg(

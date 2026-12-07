@@ -305,7 +305,11 @@ async function request(path, options) {
 }
 
 export async function listarAnimais() {
-  return base ? request('/animais') : demo;
+  const animais = base ? await request('/animais') : demo;
+
+  return animais.filter(
+    animal => animal.situacao !== 'Adotado'
+  );
 }
 
 export async function enviarAdocao(dados) {

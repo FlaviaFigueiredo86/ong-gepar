@@ -18,8 +18,6 @@ Aproximar os interessados dos responsáveis pelos animais.
 
 Incentivar o voluntariado e as doações.
 
-Divulgar feiras, eventos e campanhas.
-
 Promover a conscientização sobre a proteção animal.
 
 💻 Tecnologias utilizadas no front-end

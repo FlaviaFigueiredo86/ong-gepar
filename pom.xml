@@ -25,6 +25,11 @@
     </properties>
 
     <dependencies>
+    <!-- Segurança da Área dos Protetores -->
+<dependency>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-security</artifactId>
+</dependency>
 
         <!-- Spring Boot Web -->
         <dependency>

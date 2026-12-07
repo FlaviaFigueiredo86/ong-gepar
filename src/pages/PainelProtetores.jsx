@@ -1,315 +1,620 @@
 import React, { useState } from 'react';
 
-export function PainelProtetores() {
-	const [senha, setSenha] = useState('');
-	const [acesso, setAcesso] = useState(false);
-const [avaliando, setAvaliando] = useState(false);
-const [situacao, setSituacao] = useState('Em análise');
-const [observacoes, setObservacoes] = useState('');
-const [avaliacaoSalva, setAvaliacaoSalva] = useState(false);	
-const [registroAvaliacao, setRegistroAvaliacao] = useState(null);
-// Gerenciamento dos animais
-const [animais, setAnimais] = useState([]);
-const [cadastroAberto, setCadastroAberto] = useState(false);
+const API = import.meta.env.VITE_API_URL;
 
-const [novoAnimal, setNovoAnimal] = useState({
+const animalInicial = {
     nome: '',
-    especie: 'Cachorro',
+    especie: 'Cão',
     idade: '',
     sexo: 'Não informado',
     porte: 'Não informado',
+    pelagem: '',
+    castracao: 'Não informada',
     descricao: '',
     foto: '',
     situacao: 'Disponível'
-});
-function entrar(e) {
-		e.preventDefault();
+};
 
-		if (senha === 'gepar2026') {
-			setAcesso(true);
-		} else {
-			alert('Senha incorreta. Tente novamente.');
-		}
-	}
-function cadastrarAnimal(e) {
+export function PainelProtetores() {
+    const [senha, setSenha] = useState('');
+    const [acesso, setAcesso] = useState(false);
+    const [credencial, setCredencial] = useState('');
+    const [fichas, setFichas] = useState([]);
+    const [animais, setAnimais] = useState([]);
+    const [avaliando, setAvaliando] = useState(null);
+    const [situacao, setSituacao] = useState('Pendente');
+    const [observacoes, setObservacoes] = useState('');
+    const [cadastroAberto, setCadastroAberto] = useState(false);
+    const [novoAnimal, setNovoAnimal] = useState(animalInicial);
+    const [editandoAnimal, setEditandoAnimal] = useState(null);
+    const [mensagem, setMensagem] = useState('');
+
+    async function requisicao(
+        caminho,
+        metodo = 'GET',
+        dados = null,
+        token = credencial
+    ) {
+        const resposta = await fetch(`${API}${caminho}`, {
+            method: metodo,
+            headers: {
+                'Authorization': `Basic ${token}`,
+                'Content-Type': 'application/json'
+            },
+            ...(dados !== null
+                ? { body: JSON.stringify(dados) }
+                : {})
+        });
+
+        if (resposta.status === 401) {
+            throw new Error('Senha incorreta ou acesso não autorizado.');
+        }
+
+        if (!resposta.ok) {
+            throw new Error('Não foi possível concluir a operação.');
+        }
+
+        if (resposta.status === 204) {
+            return null;
+        }
+
+        return resposta.json();
+    }
+
+    async function entrar(e) {
+        e.preventDefault();
+        setMensagem('');
+
+        try {
+            const token = btoa(
+                String.fromCharCode(
+                    ...new TextEncoder().encode(`protetor:${senha}`)
+                )
+            );
+
+            const listaFichas = await requisicao(
+                '/adocoes', 'GET', null, token
+            );
+
+            const listaAnimais = await requisicao(
+                '/animais', 'GET', null, token
+            );
+
+            setCredencial(token);
+            setFichas(listaFichas);
+            setAnimais(listaAnimais);
+            setAcesso(true);
+            setSenha('');
+
+        } catch (erro) {
+            setMensagem(erro.message);
+        }
+    }
+
+    function sair() {
+        setAcesso(false);
+        setCredencial('');
+        setSenha('');
+        setFichas([]);
+        setAnimais([]);
+        setAvaliando(null);
+        setObservacoes('');
+        setCadastroAberto(false);
+        setNovoAnimal(animalInicial);
+        setMensagem('');
+    }
+
+async function cadastrarAnimal(e) {
     e.preventDefault();
+    setMensagem('');
 
-    const animal = {
-        ...novoAnimal,
-        id: Date.now()
-    };
+    try {
+        const animal = await requisicao(
+            editandoAnimal !== null
+                ? `/animais/${editandoAnimal}`
+                : '/animais',
 
-    setAnimais((lista) => [...lista, animal]);
+            editandoAnimal !== null ? 'PUT' : 'POST',
 
-    setNovoAnimal({
-        nome: '',
-        especie: 'Cachorro',
-        idade: '',
-        sexo: 'Não informado',
-        porte: 'Não informado',
-        descricao: '',
-        foto: '',
-        situacao: 'Disponível'
-    });
+            novoAnimal
+        );
 
-    setCadastroAberto(false);
+        if (editandoAnimal !== null) {
+            setAnimais(lista =>
+                lista.map(item =>
+                    item.id === editandoAnimal
+                        ? animal
+                        : item
+                )
+            );
 
-    alert('Animal cadastrado com sucesso!');
+            setMensagem('Animal atualizado com sucesso!');
+        } else {
+            setAnimais(lista => [...lista, animal]);
+            setMensagem('Animal cadastrado com sucesso!');
+        }
+
+        setNovoAnimal(animalInicial);
+        setEditandoAnimal(null);
+        setCadastroAberto(false);
+
+    } catch (erro) {
+        setMensagem(erro.message);
+    }
 }
-	if (!acesso) {
-		return (
-			<section className="wrap section narrow">
-				<h1>Área dos Protetores</h1>
-				<p>Acesso exclusivo para a equipe da ONG GEPAR.</p>
 
-				<form onSubmit={entrar}>
-					<label>
-						Senha de acesso
-						<input
-							type="password"
-							value={senha}
-							onChange={(e) => setSenha(e.target.value)}
-							required
-						/>
-					</label>
+function editarAnimal(animal) {
+    setEditandoAnimal(animal.id);
+    setNovoAnimal({ ...animalInicial, ...animal });
+    setCadastroAberto(true);
+    setMensagem('');
 
-					<button className="btn" type="submit">
-						Entrar
-					</button>
-				</form>
-			</section>
-		);
-	}
+    setTimeout(() => {
+        document
+            .getElementById('gerenciamento-animais')
+            ?.scrollIntoView({
+                behavior: 'smooth',
+                block: 'start'
+            });
+    }, 100);
+}
 
+    async function marcarAdotado(animal) {
+        if (!window.confirm(
+            `Deseja marcar ${animal.nome} como adotado?`
+        )) return;
 
-return (
-    <section className="wrap section">
-        <h1>Painel dos Protetores</h1>
+        try {
+            const atualizado = await requisicao(
+                `/animais/${animal.id}`,
+                'PUT',
+                { ...animal, situacao: 'Adotado' }
+            );
 
-        <p>
-            Bem-vindos à área de avaliação das fichas de adoção.
-        </p>
-<div className="card">
-    <h2>Gerenciamento de animais</h2>
+            setAnimais(lista =>
+                lista.map(item =>
+                    item.id === animal.id ? atualizado : item
+                )
+            );
 
-    <p>
-        Cadastre os animais resgatados e atualize sua situação para adoção.
-    </p>
+            setMensagem('Situação do animal atualizada!');
 
-    <button
-        className="btn"
-        type="button"
-        onClick={() => setCadastroAberto(!cadastroAberto)}
-    >
-        {cadastroAberto ? 'Fechar cadastro' : 'Cadastrar animal'}
-    </button>
+        } catch (erro) {
+            setMensagem(erro.message);
+        }
+    }
 
-    {cadastroAberto && (
-        <form onSubmit={cadastrarAnimal}>
-            <label>
-                Nome do animal
-                <input
-                    value={novoAnimal.nome}
-                    onChange={(e) => setNovoAnimal({
-                        ...novoAnimal,
-                        nome: e.target.value
-                    })}
-                    required
-                />
-            </label>
+    function abrirAvaliacao(ficha) {
+        setAvaliando(ficha.id);
+        setSituacao(ficha.situacao || 'Pendente');
+        setObservacoes(ficha.observacoes || '');
+        setMensagem('');
+    }
 
-            <label>
-                Espécie
-                <select
-                    value={novoAnimal.especie}
-                    onChange={(e) => setNovoAnimal({
-                        ...novoAnimal,
-                        especie: e.target.value
-                    })}
-                >
-                    <option>Cachorro</option>
-                    <option>Gato</option>
-                </select>
-            </label>
+    async function salvarAvaliacao(id) {
+        try {
+            const atualizada = await requisicao(
+                `/adocoes/${id}`,
+                'PUT',
+                { situacao, observacoes }
+            );
 
-            <label>
-                Idade
-                <input
-                    value={novoAnimal.idade}
-                    onChange={(e) => setNovoAnimal({
-                        ...novoAnimal,
-                        idade: e.target.value
-                    })}
-                    placeholder="Ex.: 2 anos"
-                />
-            </label>
+            setFichas(lista =>
+                lista.map(ficha =>
+                    ficha.id === id ? atualizada : ficha
+                )
+            );
 
-            <label>
-                Descrição
-                <textarea
-                    value={novoAnimal.descricao}
-                    onChange={(e) => setNovoAnimal({
-                        ...novoAnimal,
-                        descricao: e.target.value
-                    })}
-                    rows="3"
-                />
-            </label>
-<label>
-    Foto do animal
-    <input
-        type="file"
-        accept="image/*"
-        onChange={(e) => {
-            const arquivo = e.target.files[0];
+            setAvaliando(null);
+            setMensagem('Avaliação salva com sucesso!');
 
-            if (arquivo) {
-                const leitor = new FileReader();
+        } catch (erro) {
+            setMensagem(erro.message);
+        }
+    }
 
-                leitor.onload = () => {
-                    setNovoAnimal({
-                        ...novoAnimal,
-                        foto: leitor.result
-                    });
-                };
+    function alterarAnimal(campo, valor) {
+        setNovoAnimal(animal => ({
+            ...animal,
+            [campo]: valor
+        }));
+    }
 
-                leitor.readAsDataURL(arquivo);
-            }
-        }}
-    />
-</label>
+    if (!acesso) {
+        return (
+            <section className="wrap section narrow">
+                <h1>Área dos Protetores</h1>
+                <p>Acesso exclusivo para a equipe da ONG GEPAR.</p>
 
-{novoAnimal.foto && (
-    <img
-        src={novoAnimal.foto}
-        alt="Prévia do animal"
-        style={{
-            width: '180px',
-            height: '150px',
-            objectFit: 'cover',
-            borderRadius: '12px'
-        }}
-    />
-)}
-            <button className="btn" type="submit">
-                Salvar animal
+                <form onSubmit={entrar}>
+                    <label>
+                        Senha de acesso
+                        <input
+                            type="password"
+                            value={senha}
+                            onChange={e => setSenha(e.target.value)}
+                            required
+                        />
+                    </label>
+<button className="btn" type="submit">
+    Entrar
+</button>
+                </form>
+
+                {mensagem && <p role="alert">{mensagem}</p>}
+            </section>
+        );
+    }
+
+    return (
+        <section className="wrap section">
+            <h1>Painel dos Protetores</h1>
+
+            <p>Bem-vindos à área administrativa da ONG GEPAR.</p>
+
+            <button className="btn" onClick={sair}>
+                Sair do painel
             </button>
-        </form>
-    )}
-</div>
 
-{animais.length > 0 && (
-    <div className="card">
-        <h2>Animais cadastrados</h2>
+            {mensagem && <p role="status">{mensagem}</p>}
 
-        {animais.map((animal) => (
-            <article className="card" key={animal.id}>
-                <h3>{animal.nome}</h3>
-                <p><strong>Espécie:</strong> {animal.especie}</p>
-                <p><strong>Idade:</strong> {animal.idade || 'Não informada'}</p>
-                <p><strong>Situação:</strong> {animal.situacao}</p>
+            <div className="card">
+                <h2>Fichas de adoção</h2>
 
-                {animal.situacao !== 'Adotado' && (
-                    <button
-                        className="btn"
-                        type="button"
-                        onClick={() => {
-                            setAnimais((lista) =>
-                                lista.map((item) =>
-                                    item.id === animal.id
-                                        ? { ...item, situacao: 'Adotado' }
-                                        : item
-                                )
-                            );
-                        }}
-                    >
-                        Marcar como adotado
-                    </button>
+                <p>
+                    Consulte os interessados e avalie cada solicitação.
+                </p>
+
+                <p>
+                    <strong>Total de solicitações:</strong> {fichas.length}
+                </p>
+
+                {fichas.length === 0 && (
+                    <p>Nenhuma solicitação recebida.</p>
                 )}
-            </article>
-        ))}
-    </div>
-)}
 
-        <div className="card">
-            <h2>Fichas de adoção</h2>
-            <p>Consulte os interessados e avalie cada solicitação.</p>
+                {fichas.map(ficha => (
+                    <article className="card" key={ficha.id}>
+                        <h3>Ficha de adoção nº {ficha.id}</h3>
 
-            <article className="card">
-                <h3>Ficha de demonstração</h3>
+                        <p><strong>Interessado:</strong> {ficha.nome}</p>
 
-                <p><strong>Interessado:</strong> Maria da Silva</p>
-                <p><strong>Animal:</strong> Cachorro</p>
-                <p><strong>WhatsApp:</strong> (51) 99999-9999</p>
+                        <p><strong>WhatsApp:</strong> {ficha.telefone}</p>
 
-                <p>
-                    <strong>Classificação:</strong> Perfil compatível
-                </p>
+                        <p>
+                            <strong>Animal procurado:</strong>{' '}
+                            {ficha.animalPreferido}
+                        </p>
 
-                <p>
-                    <strong>Situação:</strong> Em análise
-                </p>
+                        {ficha.animalId && (
+                            <p>
+                                <strong>Animal escolhido:</strong>{' '}
+                                {animais.find(a =>
+                                    a.id === ficha.animalId
+                                )?.nome || `Animal nº ${ficha.animalId}`}
+                            </p>
+                        )}
 
-                <p>
-                    <em>
-                        Exemplo fictício para visualizar o funcionamento
-                        do painel. Não representa uma ficha real.
-                    </em>
-                </p>
+                        <p>
+                            <strong>Maior de 18 anos:</strong>{' '}
+                            {ficha.maiorIdade ? 'Sim' : 'Não'}
+                        </p>
+
+                        <p>
+                            <strong>Moradia:</strong> {ficha.moradia}
+                        </p>
+
+                        <p>
+                            <strong>Família e imóvel:</strong> {ficha.familia}
+                        </p>
+
+                        <p>
+                            <strong>Rotina de cuidados:</strong> {ficha.rotina}
+                        </p>
+
+                        <p>
+                            <strong>Leu o guia:</strong>{' '}
+                            {ficha.leuGuia ? 'Sim' : 'Não'}
+                        </p>
+
+                        <p>
+                            <strong>Classificação:</strong>{' '}
+                            {ficha.classificacao}
+                        </p>
+
+                        <p>
+                            <strong>Situação:</strong> {ficha.situacao}
+                        </p>
+
+                        <p>
+                            <strong>Data de envio:</strong>{' '}
+                            {new Date(ficha.dataEnvio)
+                                .toLocaleString('pt-BR')}
+                        </p>
+
+                        {ficha.observacoes && (
+                            <p>
+                                <strong>Observações:</strong>{' '}
+                                {ficha.observacoes}
+                            </p>
+                        )}
+
+                        <button
+                            className="btn"
+                            type="button"
+                            onClick={() =>
+                                avaliando === ficha.id
+                                    ? setAvaliando(null)
+                                    : abrirAvaliacao(ficha)
+                            }
+                        >
+                            {avaliando === ficha.id
+                                ? 'Fechar avaliação'
+                                : 'Avaliar ficha'}
+                        </button>
+
+                        {avaliando === ficha.id && (
+                            <div className="avaliacao">
+                                <h3>Avaliação dos protetores</h3>
+
+                                <label>
+                                    Situação da adoção
+                                    <select
+                                        value={situacao}
+                                        onChange={e =>
+                                            setSituacao(e.target.value)
+                                        }
+                                    >
+                                        <option>Pendente</option>
+                                        <option>Em análise</option>
+                                        <option>Aprovada</option>
+                                        <option>Não aprovada</option>
+                                    </select>
+                                </label>
+
+                                <label>
+                                    Observações da equipe
+                                    <textarea
+                                        rows="4"
+                                        value={observacoes}
+                                        onChange={e =>
+                                            setObservacoes(e.target.value)
+                                        }
+                                    />
+                                </label>
+
+                                <button
+                                    className="btn"
+                                    type="button"
+                                    onClick={() =>
+                                        salvarAvaliacao(ficha.id)
+                                    }
+                                >
+                                    Salvar avaliação
+                                </button>
+                            </div>
+                        )}
+                    </article>
+                ))}
+            </div>
+<div className="card" id="gerenciamento-animais">
+    <h2>Gerenciamento de animais</h2>
                 <button
-    className="btn"
-    type="button"
-    onClick={() => setAvaliando(!avaliando)}
->
-    {avaliando ? 'Fechar avaliação' : 'Avaliar ficha'}
-</button>
-{avaliando && (
-    <div className="avaliacao">
-        <h3>Avaliação dos protetores</h3>
+                    className="btn"
+                  onClick={() => {
+    setCadastroAberto(!cadastroAberto);
+    setEditandoAnimal(null);
+    setNovoAnimal(animalInicial);
+}}
+                >
+                    {cadastroAberto
+                        ? 'Fechar cadastro'
+                        : 'Cadastrar animal'}
+                </button>
 
-        <label>
-            Situação da adoção
-            <select
-                value={situacao}
-                onChange={(e) => setSituacao(e.target.value)}
-            >
-                <option value="Em análise">Em análise</option>
-                <option value="Aprovada">Aprovada</option>
-                <option value="Não aprovada">Não aprovada</option>
-            </select>
-        </label>
+                {cadastroAberto && (
+    <form onSubmit={cadastrarAnimal}>
+        <h3>
+            {editandoAnimal !== null
+                ? 'Editar animal'
+                : 'Cadastrar novo animal'}
+        </h3>
+                        <label>
+                            Nome do animal
+                            <input
+                                value={novoAnimal.nome}
+                                onChange={e =>
+                                    alterarAnimal('nome', e.target.value)
+                                }
+                                required
+                            />
+                        </label>
 
-        <label>
-            Observações da equipe
-            <textarea
-                rows="4"
-                value={observacoes}
-                onChange={(e) => setObservacoes(e.target.value)}
-                placeholder="Registre aqui os pontos importantes da avaliação..."
-            />
-        </label>
+                        <label>
+                            Espécie
+                            <select
+                                value={novoAnimal.especie}
+                                onChange={e =>
+                                    alterarAnimal('especie', e.target.value)
+                                }
+                            >
+                                <option>Cão</option>
+                                <option>Gato</option>
+                            </select>
+                        </label>
 
-        <p>
-            <strong>Situação selecionada:</strong> {situacao}
-        <button
-    className="btn"
-    type="button"
-    onClick={() => setAvaliacaoSalva(true)}
->
-    Salvar avaliação
-</button>
+                        <label>
+                            Idade
+                            <input
+                                value={novoAnimal.idade}
+                                onChange={e =>
+                                    alterarAnimal('idade', e.target.value)
+                                }
+                                placeholder="Ex.: 2 anos"
+                                required
+                            />
+                        </label>
 
-{avaliacaoSalva && (
-    <p role="status">
-        Avaliação registrada nesta demonstração!
-    </p>
-)}
-        </p>
-    </div>
-)}
-            </article>
-        </div>
-    </section>
-);
+                        <label>
+                            Sexo
+                            <select
+                                value={novoAnimal.sexo}
+                                onChange={e =>
+                                    alterarAnimal('sexo', e.target.value)
+                                }
+                            >
+                                <option>Não informado</option>
+                                <option>Macho</option>
+                                <option>Fêmea</option>
+                            </select>
+                        </label>
 
+                        <label>
+                            Porte
+                            <select
+                                value={novoAnimal.porte}
+                                onChange={e =>
+                                    alterarAnimal('porte', e.target.value)
+                                }
+                            >
+                                <option>Não informado</option>
+                                <option>Pequeno</option>
+                                <option>Médio</option>
+                                <option>Grande</option>
+                            </select>
+                        </label>
+
+                        <label>
+                            Pelagem
+                            <input
+                                value={novoAnimal.pelagem}
+                                onChange={e =>
+                                    alterarAnimal('pelagem', e.target.value)
+                                }
+                            />
+                        </label>
+
+                        <label>
+                            Castração
+                            <select
+                                value={novoAnimal.castracao}
+                                onChange={e =>
+                                    alterarAnimal('castracao', e.target.value)
+                                }
+                            >
+                                <option>Não informada</option>
+                                <option>Castrado</option>
+                                <option>Não castrado</option>
+                                <option>Filhote</option>
+                            </select>
+                        </label>
+
+                        <label>
+                            Descrição
+                            <textarea
+                                rows="4"
+                                value={novoAnimal.descricao}
+                                onChange={e =>
+                                    alterarAnimal('descricao', e.target.value)
+                                }
+                            />
+                        </label>
+
+                        <label>
+                            Foto do animal
+                            <input
+                                type="file"
+                                accept="image/png,image/jpeg,image/webp"
+                                onChange={e => {
+                                    const arquivo = e.target.files[0];
+
+                                    if (!arquivo) return;
+
+                                    if (arquivo.size > 2000000) {
+                                        setMensagem('Escolha uma foto de até 2 MB.');
+                                        e.target.value = '';
+                                        alterarAnimal('foto', '');
+                                        return;
+                                    }
+
+                                    const leitor = new FileReader();
+
+                                    leitor.onload = () =>
+                                        alterarAnimal('foto', leitor.result);
+
+                                    leitor.readAsDataURL(arquivo);
+                                }}
+                            />
+                        </label>
+
+                        {novoAnimal.foto && (
+                            <img
+                                src={novoAnimal.foto}
+                                alt="Prévia do animal"
+                                style={{
+                                    width: '180px',
+                                    height: '150px',
+                                    objectFit: 'cover',
+                                    borderRadius: '12px'
+                                }}
+                            />
+                        )}
+
+                        <button className="btn" type="submit">
+                            Salvar animal
+                        </button>
+                    </form>
+                )}
+            </div>
+
+            <div className="card">
+    <h2>Animais cadastrados ({animais.length})</h2>
+
+    <div className="grid-animais-protetores">
+
+    {animais.map(animal => (
+                    <article className="card" key={animal.id}>
+                        <h3>{animal.nome}</h3>
+
+                        {animal.foto && (
+                            <img
+                                src={animal.foto}
+                                alt={animal.nome}
+                                style={{
+                                    width: '150px',
+                                    height: '130px',
+                                    objectFit: 'contain',
+                                    borderRadius: '12px'
+                                }}
+                            />
+                        )}
+
+                        <p><strong>Espécie:</strong> {animal.especie}</p>
+                        <p><strong>Idade:</strong> {animal.idade}</p>
+                        <p><strong>Sexo:</strong> {animal.sexo}</p>
+                        <p><strong>Porte:</strong> {animal.porte}</p>
+                        <p><strong>Situação:</strong> {animal.situacao}</p>
+
+                        <button
+                         className="btn"
+                         type="button"
+                         onClick={() => editarAnimal(animal)}
+                        >
+                        Editar animal
+                        </button>
+                        {animal.situacao !== 'Adotado' && (
+                            <button
+                                className="btn"
+                                type="button"
+                                onClick={() => marcarAdotado(animal)}
+                            >
+                                Marcar como adotado
+                            </button>
+                        )}
+                    </article>
+                         ))}
+                </div>
+            </div>
+        </section>
+    );
 }
