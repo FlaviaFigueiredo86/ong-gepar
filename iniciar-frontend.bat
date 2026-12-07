@@ -1,3 +1,4 @@
+
 @echo off
 title ONG GEPAR - Frontend
 cd /d "%~dp0"
@@ -12,7 +13,7 @@ if not exist node_modules (
     if errorlevel 1 exit /b 1
 )
 
-echo Iniciando o frontend...
-call npm run dev
+echo Iniciando o frontend na porta 5173...
+call npm run dev -- --port 5173 --strictPort
 
 pause
