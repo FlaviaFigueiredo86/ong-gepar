@@ -1,4 +1,12 @@
 node_modules/
 dist/
-.env.local
 target/
+
+# Configuracoes privadas
+.env
+.env.*
+!.env.example
+
+# Arquivos temporarios
+*.log
+importar-animais.cjs

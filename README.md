@@ -1,4 +1,4 @@
-ONG GEPAR — Proteção e Adoção Animal
+﻿ONG GEPAR — Proteção e Adoção Animal
 
 📖 Sobre o projeto
 
@@ -96,3 +96,55 @@ Projeto desenvolvido em equipe, com foco na aplicação dos conhecimentos de des
 Mais do que desenvolver uma plataforma, este projeto busca utilizar a tecnologia como instrumento de transformação social, conectando pessoas e animais a novas oportunidades.
 
 Tecnologia, solidariedade e amor pela causa animal. 🐾
+
+## Como executar o projeto no Windows
+
+### Pré-requisitos
+
+- Node.js e NPM
+- Java JDK 21
+- PostgreSQL
+- Git
+
+### Configuração do banco de dados
+
+1. Criar um banco de dados chamado `gepar` no PostgreSQL.
+2. Importar o arquivo `gepar_adocao_atualizado.sql` para criar a estrutura do banco vazio.
+3. Importar o arquivo `animais_gepar.sql` para cadastrar os 19 animais.
+
+### Configuração do front-end
+
+Copiar o arquivo `.env.example` para `.env.local`.
+
+O endereço da API deve ser:
+
+`VITE_API_URL=http://localhost:8080/api`
+
+### Iniciar o back-end
+
+1. Executar `iniciar-backend.bat`.
+2. Informar a senha do PostgreSQL.
+3. Definir a senha de acesso dos protetores.
+4. Aguardar a inicialização do Spring Boot na porta 8080.
+
+### Iniciar o front-end
+
+1. Executar `iniciar-frontend.bat`.
+2. Aguardar a inicialização do Vite.
+3. Acessar http://localhost:5173.
+
+Manter as duas janelas do terminal abertas durante a utilização do sistema.
+
+### Segurança
+
+As senhas são configuradas localmente e não devem ser publicadas no GitHub.
+
+### Status do projeto
+
+- Integração Full Stack concluída em ambiente local.
+- Funcionalidades principais testadas.
+- Arquivos de inicialização testados no Windows.
+- Validação da restauração do banco pendente.
+- Inclusão das histórias reais da ONG pendente.
+- Revisão final de segurança pendente.
+- Hospedagem definitiva pendente.
